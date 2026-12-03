@@ -1,0 +1,8 @@
+﻿* text=auto eol=lf
+
+# .patch files are byte-exact diffs: never rewrite their line endings
+*.patch -text
+*.bat   text eol=crlf
+*.ini   text eol=lf
+*.md    text eol=lf
+*.py    text eol=lf

@@ -1,0 +1,92 @@
+diff --git a/crates/darner-gpu/src/streamline/fsr.rs b/crates/darner-gpu/src/streamline/fsr.rs
+index 5d228bf..0e5d76a 100644
+--- a/crates/darner-gpu/src/streamline/fsr.rs
++++ b/crates/darner-gpu/src/streamline/fsr.rs
+@@ -37,9 +37,10 @@ const GET_VERSIONS: u64 = 4;
+ const OVERRIDE_VERSION: u64 = 5;
+ const GET_PROVIDER_VERSION: u64 = 6;
+ 
++// (Kept for the note above; nothing loads it any more.)
++#[allow(dead_code)]
+ const LOADER: &str = "amd_fidelityfx_loader_dx12.dll";
+ const FRAMEGEN: &str = "amd_fidelityfx_framegeneration_dx12.dll";
+-
+ // Structure types (ffx_api.h, ffx_framegeneration.h, ffx_api_dx12.h,
+ // ffx_api_framegeneration_dx12.h of FidelityFX SDK 2.x).
+ const CREATE_BACKEND_DX12: u64 = 0x0000_0002;
+@@ -292,10 +293,10 @@ type Configure = unsafe extern "C" fn(context: *mut Context, desc: *const Header
+ type Dispatch = unsafe extern "C" fn(context: *mut Context, desc: *const Header) -> u32;
+ type Query = unsafe extern "C" fn(context: *mut Context, desc: *mut Header) -> u32;
+ 
+-/// The loader's exports.
++/// The effect's exports (the same five the loader has, so the loader is not
++/// loaded: see `load`).
+ struct Ffx {
+     _framegen: Library,
+-    _loader: Library,
+     create: Create,
+     destroy: Destroy,
+     configure: Configure,
+@@ -422,15 +423,19 @@ fn load(dir: &Path) -> Result<Ffx, String> {
+         }
+         Ok(Library(module))
+     };
+-    // The effect first, by its full path: the loader then finds it in.
++    // The effect alone, by its full path. Its five exports are the same five the
++    // loader has (checked on the signed 2.4.0 files: ffxCreateContext,
++    // ffxDestroyContext, ffxConfigure, ffxDispatch, ffxQuery), so the loader is
++    // not loaded at all. Loading it beside the title's own FidelityFX is what
++    // took the title's upscaling away and stopped it at +0x2219650 (issues
++    // #272, #308, #331).
+     let framegen = open(FRAMEGEN)?;
+-    let loader = open(LOADER)?;
+-    let module = loader.0;
++    let module = framegen.0;
+     let find = |name: &CStr| {
+         // SAFETY: a loaded module and a NUL-terminated name.
+         unsafe { GetProcAddress(module, name.as_ptr().cast()) }
+             .map(|f| f as *const c_void)
+-            .ok_or_else(|| format!("{LOADER} has no {}", name.to_string_lossy()))
++            .ok_or_else(|| format!("{FRAMEGEN} has no {}", name.to_string_lossy()))
+     };
+     macro_rules! get {
+         ($name:literal, $t:ty) => {
+@@ -447,7 +452,6 @@ fn load(dir: &Path) -> Result<Ffx, String> {
+         query: find(c"ffxQuery").ok().map(|f| unsafe {
+             std::mem::transmute::<*const c_void, Query>(f)
+         }),
+-        _loader: loader,
+         _framegen: framegen,
+     })
+ }
+@@ -1066,6 +1070,15 @@ fn view_scale(scale: f32) -> f32 {
+ 
+ /// The frame generation context's flags from the title's upscaler's (the
+ /// same meanings, other bits) and our back buffer.
++///
++/// (`victory-gpu`'s `framegen.rs` does the same and only the same:
++/// `(upscaler & (display-resolution motion | jitter cancellation | inverted
++/// depth | infinite depth)) | hdr`. The title declares 0x29 — high dynamic
++/// range, inverted depth, auto exposure — so neither layer claims the motion
++/// vectors are at display resolution or jitter-free. Do not "fix" this by
++/// declaring them: the title's upscaling writes motion in render pixels with
++/// its own jitter, which is what its flags say, and FSR 3 wants them as the
++/// upscaler gave them.)
+ fn create_flags(camera: &plan::Camera, format: DXGI_FORMAT) -> u32 {
+     let mut flags = 0;
+     if camera.flags & plan::FFX_DISPLAY_RESOLUTION_MOTION_VECTORS != 0 {
+@@ -1292,10 +1305,12 @@ mod tests {
+         // RTX 20/30 on Series X with DLSS: FSR 3 instead, 2X.
+         let rtx30 = lines(facts(true, false, true, false), false, true);
+         assert!(rtx30.contains("NOT ON THIS CARD") && rtx30.contains("FSR 3") && rtx30.contains("2X"));
+-        // No DLSS at all, either console: FSR 3 stays off, as the title stops without DLSS.
++        // No DLSS at all: FSR 3 no longer needs it (2026-12-03: the loader is not
++        // loaded and the motion vectors come from the title's own upscaling), so a
++        // card without DLSS is told what ran, not that DLSS is required.
+         for series_s in [false, true] {
+             let amd = lines(facts(false, false, false, series_s), false, false);
+-            assert!(amd.contains("HAS NO DLSS") && amd.contains("NEEDS DLSS"), "{amd}");
++            assert!(amd.contains("HAS NO DLSS") && amd.contains("FSR 3 DID NOT START"), "{amd}");
+         }
+         // DLSS refused due to outdated driver or OS: say so instead of blaming the card.
+         let mut dlss_old_drv = facts(false, false, false, false);

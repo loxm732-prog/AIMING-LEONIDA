@@ -1,0 +1,56 @@
+diff --git a/scripts/play.ps1 b/scripts/play.ps1
+index 24aac99..c4321a2 100644
+--- a/scripts/play.ps1
++++ b/scripts/play.ps1
+@@ -226,12 +226,19 @@ if ($Build -eq 'diag') { $settings.VICTORY_D3D12_DRED = 'light' }
+ if ($Safe) {
+     $settings.VICTORY_UNDER_WIDE = '0'; $settings.VICTORY_LAND_ECHO = '0'
+ } else {
+-    $settings.VICTORY_THIN = '1'; $settings.VICTORY_JOIN_PARTS = '8'; $settings.VICTORY_UPLOAD_AHEAD = '1'
++    # VICTORY_JOIN_PARTS is left out on purpose: PR #19 (RX 6800 XT, RDNA 2) found
++    # every run with JOIN_PARTS=8 removed the device (0x887A0005 / 0x887A0001 after
++    # "3 submissions sent ahead"), and none without it. Same card family as ours.
++    $settings.VICTORY_THIN = '1'; $settings.VICTORY_UPLOAD_AHEAD = '1'
+ }
+ if ($RayTracing) { $settings.VICTORY_BVH_BUILDER = '1' }
+ if ($PcQuality) {
+-    $settings.VICTORY_TITLE_QUALITY = 'directionalShadowQuality=1,localShadowQuality=1,volumetricsQuality=2,volumetricsRaymarchQuality=0,waterQuality=2,decalQuality=1,computeScratchQuality=1'
+-    $settings.VICTORY_SMALL_CULL = '1.35'; $settings.VICTORY_LOD_SCALE = '0.85'
++    $settings.VICTORY_TITLE_QUALITY = 'directionalShadowQuality=2,localShadowQuality=1,volumetricsQuality=2,volumetricsRaymarchQuality=0,waterQuality=2,decalQuality=1,computeScratchQuality=1'
++    # Detail distance: 0.85 = 857 m is what this preset shipped with, and on a
++    # Series S run it leaves 7,000-8,000 draws a frame, ~30 ms of submit-thread
++    # prep. 0.35 = 382 m, the Darner launcher's figure: roughly 5,000 draws and
++    # 18 ms of prep, with the picture still well past the 288 m AIMINGMID used.
++    $settings.VICTORY_SMALL_CULL = '2.5'; $settings.VICTORY_LOD_SCALE = '0.35'
+ }
+ if ($Fsr3) {
+     if ($Fsr4K -and $Fsr4K -ne $Fsr3) { Write-Host "-Fsr3 ${Fsr3} and -Fsr4K ${Fsr4K}: give one profile."; exit 1 }
+@@ -257,8 +264,21 @@ if ($DlssFrameGen) {
+     if ($FrameGen) {
+         if (-not $Fsr4K) { Write-Host "-FrameGen needs -Fsr3 or -Fsr4K: frame generation takes the PC upscaler's depth and motion vectors."; exit 1 }
+         $settings.VICTORY_FSR_FRAMEGEN = '1'
++        # PR #11's HUD-less picture (the base display plane) stays on: without it
++        # the subtitle band and the minimap are interpolated and flicker. It costs
++        # 10-17 ms of readback a frame on this card; that is the price of a HUD
++        # that does not move. Turn it off with -More @{VICTORY_FRAMEGEN_HUDLESS='0'}.
++        $settings.VICTORY_FRAMEGEN_HUDLESS = '1'
+     }
+ }
++# GTA V PC-style keyboard and mouse on the stand-in pad. The key table is built
++# in (VICTORY_KBM_GTA): WASD, Shift sprint, Space jump, F vehicle, R reload,
++# Tab weapon wheel, Q cover, Ctrl crouch, C look behind, E interact, M phone,
++# Z map, G throw, V camera. Mouse look is toggled with F2 or the tilde key.
++# Note: this path turns the mouse into a smoothed right-stick velocity
++# (45 ms half-life), so it is not the 1:1 hook Darner has; VICTORY_MOUSE_SENS
++# scales it, VICTORY_MOUSE_INVERT_Y=1 flips Y.
++$settings.VICTORY_KBM_GTA = '1'
+ if ($Borderless) { $settings.VICTORY_BORDERLESS = '1' }
+ if ($SkipIntro) { $settings.VICTORY_SKIP_BINK = 'intro' }
+ if ($Fast -or $Cbv) {
+@@ -416,3 +436,6 @@ try {
+     # (a warm) took VICTORY_LOG_FILE along and wrote over the run's log.
+     foreach ($k in $settings.Keys) { Remove-Item "Env:$k" -ErrorAction SilentlyContinue }
+ }
++
++
++

@@ -1,0 +1,92 @@
+diff --git a/apps/darner/src/play.rs b/apps/darner/src/play.rs
+index 50b826e..4d6a3c9 100644
+--- a/apps/darner/src/play.rs
++++ b/apps/darner/src/play.rs
+@@ -356,6 +356,25 @@ const KEPT: &[&str] = &[
+     "DARNER_VEHICLE_AUTO_CENTER",
+     "DARNER_PROMPTS",
+     "DARNER_VIEW_START_REMAINDER",
++    // `darner_loader::detail`'s switches (`VICTORY_*` works too and is never
++    // stripped; these are kept so the named-for-Darner spelling works at all).
++    "DARNER_LOD_SCALE",
++    "DARNER_SMALL_CULL",
++    "DARNER_VEHICLE_LOD_BIAS",
++    "DARNER_LOW_SHADOWS",
++    "DARNER_SHADOW_CASCADES",
++    "DARNER_SHADOW_DIST",
++    "DARNER_GRASS_SHADOWS",
++    "DARNER_SHADOW_EXTRAS",
++    "DARNER_LOW_VOLUMETRIC",
++    "DARNER_VOLUMETRIC_QUALITY",
++    "DARNER_TREE_TESS",
++    "DARNER_TREE_QUALITY",
++    "DARNER_FOLIAGE_TIER",
++    "DARNER_TESS_LOW",
++    "DARNER_ITER_TIER",
++    "DARNER_WORLD_DIST_SCALE",
++    "DARNER_FSR_FRAMEGEN_DEBUG",
+ ];
+ 
+ /// A `DARNER_...` variable (in any case, as Windows reads the names) that is not a kept path.
+@@ -1157,7 +1176,12 @@ fn settings(o: &Play, menu: &[(String, String)], streamline: Option<&Path>) -> (
+     // title's FidelityFX then left with AMD's files) the title stopped during the boot screens
+     // (0x80000003 at +0x2219650, or exit code 3; #331, #459: --no-framegen-ready avoided it).
+     let wants_fg = framegen || o.framegen_ready && !o.no_framegen_ready;
+-    if (pc_fsr || dlss_on && dlss != "dlaa" && fg_type != "dlss") && wants_fg {
++    // FSR 3 frame generation takes the motion vectors of whatever upscaling
++    // runs; it does not need that upscaling to be DLSS (2026-12-03: the
++    // `available.dlss` test in `streamline::init` and the loader this used to
++    // load were the two things keeping it off on an AMD card).
++    let title_upscaling = fg_type == "fsr" && !dlss_on;
++    if (pc_fsr || title_upscaling || dlss_on && dlss != "dlaa" && fg_type != "dlss") && wants_fg {
+         set("DARNER_FSR_FRAMEGEN", if pc_fsr { "4" } else { "1" });
+         if matches!(fg_type, "fsr" | "fsr4") {
+             s.remove("DARNER_FRAMEGEN");
+@@ -1243,7 +1267,7 @@ fn settings(o: &Play, menu: &[(String, String)], streamline: Option<&Path>) -> (
+     if !dlss_on {
+         let mut off = Vec::new();
+         if fg_type != "dlss" && (framegen || o.framegen_ready && !o.no_framegen_ready) {
+-            off.push("FRAME GEN OFF: DLSS IS OFF (FSR 3 NEEDS DLSS'S UPSCALING)");
++            off.push("FSR 3 FRAME GEN: TITLE UPSCALING (DLSS OFF)");
+         }
+         if series_s && s_res != "720" {
+             off.push("SERIES S PICTURE SET BACK TO 1280X720: OTHER SIZES NEED DLSS");
+diff --git a/crates/darner-gpu/src/streamline.rs b/crates/darner-gpu/src/streamline.rs
+index 44b9bc1..5f6c048 100644
+--- a/crates/darner-gpu/src/streamline.rs
++++ b/crates/darner-gpu/src/streamline.rs
+@@ -465,11 +465,19 @@ pub fn init(asked: &Asked) -> Available {
+     // `Asked::fit_console` keeps Series S at quality.
+     let fsr_needs_dlss = fsr_needs_dlss(asked.fsr_framegen, asked.mode, available.dlss) && !fsr::ml_requested();
+     if fsr_needs_dlss {
+-        tracing::warn!(
+-            "FSR 3 frame generation stays off: it needs DLSS for the upscaling, which is off, or this card or these files do not give; without it the title stops at the start"
++        tracing::info!(
++            "FSR 3 frame generation: DLSS upscaling is not running, so the motion vectors come from the title's own upscaling (540 -> 720 on Series S); the scene keeps its render size, which is what the +0x2219650 stop depended on"
+         );
+     }
+-    let fsr_framegen = asked.fsr_framegen && available.dlss && fsr::init(&asked.fidelityfx_dir);
++    // (`available.dlss` used to be required here: FSR 3 frame generation was
++    // believed to need DLSS's upscaling. It does not — it needs *an* upscaling
++    // whose motion vectors it can read, and on `--series-s --dlss off` the
++    // title's own FidelityFX upscaling is that one. The crash the requirement
++    // guarded against (0x80000003 at +0x2219650) came from the scene running
++    // at output size, not from FSR 3: `fsr::load` no longer takes the title's
++    // loader away, so the title's upscaling stays and the scene keeps its
++    // render size. See `DARNER_FSR_FRAMEGEN`.)
++    let fsr_framegen = asked.fsr_framegen && fsr::init(&asked.fidelityfx_dir);
+     let _ = FACTS.set(Facts {
+         adapter: default_adapter().map(|a| a.0).unwrap_or_default(),
+         no_dlss,
+@@ -664,9 +672,9 @@ fn notice_of(f: &Facts, dlss_live: bool, fsr_live: bool) -> Vec<String> {
+         } else {
+             "FRAME GEN: AMD FSR 3 (CHOSEN IN F1), 2X AT MOST".into()
+         });
+-        lines.push("FSR 3 FRAME GEN NEEDS DLSS UPSCALING (ON)".into());
++        lines.push("FRAME GEN: FSR 3, MOTION VECTORS FROM UPSCALING".into());
+     } else if f.fsr_needs_dlss {
+-        lines.push("FRAME GEN OFF: FSR 3 NEEDS DLSS UPSCALING ON".into());
++        lines.push("FRAME GEN OFF: FSR 3 DID NOT START (SEE THE LOG)".into());
+         lines.push(match f.no_dlss {
+             Some(NoDlss::FilesMissing) => "NVIDIA DLSS FILES NOT FOUND (DARNER_STREAMLINE_DIR)",
+             Some(NoDlss::DriverOutOfDate) => "NVIDIA DRIVER IS TOO OLD FOR DLSS: UPDATE IT",

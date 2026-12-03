@@ -1,0 +1,20 @@
+﻿# The engine binary and its caches never go in git: the pack is a Release asset.
+cache/
+home/
+data/
+game-path.txt
+*.log
+*.exe
+*.dll
+fidelityfx-2.4.0/
+AIMING-LEONIDA/
+
+# build output
+target/
+build/
+
+# editor / OS noise
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
