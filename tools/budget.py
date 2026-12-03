@@ -1,4 +1,4 @@
-"""Frame-time budget analysis over every play-*.log.
+﻿"""Frame-time budget analysis over every play-*.log.
 
 Answers three questions the handoff does not:
   1. How much of a frame is CPU (preparing + copying back) vs the card?
@@ -12,7 +12,7 @@ import glob
 import os
 from collections import defaultdict
 
-LOGDIR = r"F:\leonida\work\revi\logs"
+LOGDIR = os.environ.get("LOG_DIR") or (sys.argv[1] if len(sys.argv) > 1 else r"<your engine log folder>")
 
 RE_FRAME = re.compile(
     r"^(?P<ts>\S+)\s+INFO\s+\S+:\s+(?P<fps>[\d.]+) fps, (?P<ms>[\d.]+) ms/frame "
@@ -111,7 +111,7 @@ def ols(X, y):
 def main():
     runs = loads()
     print("=" * 96)
-    print("A. 每把一把一行：配置 + 世界内帧的 6k-8k 中位数")
+    print("A. 姣忔妸涓€鎶婁竴琛岋細閰嶇疆 + 涓栫晫鍐呭抚鐨?6k-8k 涓綅鏁?)
     print("=" * 96)
     print(f"{'log':<22}{'LOD':>6}{'m':>6}{'cull':>6}{'veh':>5}{'shd':>6}{'cas':>4}"
           f"{'n6k':>5}{'ms':>8}{'prep':>7}{'back':>7}{'idle':>6}{'busy':>6}{'dr':>7}")
@@ -129,7 +129,7 @@ def main():
 
     print()
     print("=" * 96)
-    print("B. 同配置内 vs 跨把漂移（同一 exe、同一开关的多次跑）")
+    print("B. 鍚岄厤缃唴 vs 璺ㄦ妸婕傜Щ锛堝悓涓€ exe銆佸悓涓€寮€鍏崇殑澶氭璺戯級")
     print("=" * 96)
     groups = defaultdict(list)
     for r in runs:
@@ -142,13 +142,13 @@ def main():
         if len(rows) >= 2:
             ms = [x[1] for x in rows]
             print(f"  day={key[0]} lod={key[1]} shd={key[4]} cas={key[5]}  n_runs={len(rows)}  "
-                  f"ms spread {min(ms):.1f}..{max(ms):.1f} (Δ{max(ms)-min(ms):.1f})  "
+                  f"ms spread {min(ms):.1f}..{max(ms):.1f} (螖{max(ms)-min(ms):.1f})  "
                   f"prep spread {min(x[2] for x in rows):.1f}..{max(x[2] for x in rows):.1f}  "
                   f"back spread {min(x[3] for x in rows):.1f}..{max(x[3] for x in rows):.1f}")
 
     print()
     print("=" * 96)
-    print("C. 合并所有世界内帧 (draws>=4000) 的回归：ms ~ prep + back + draws")
+    print("C. 鍚堝苟鎵€鏈変笘鐣屽唴甯?(draws>=4000) 鐨勫洖褰掞細ms ~ prep + back + draws")
     print("=" * 96)
     rows = []
     for r in runs:
@@ -156,7 +156,7 @@ def main():
             if f["dr"] >= 4000:
                 rows.append((r["day"], f))
     for label, sel in (
-        ("全部", lambda d, f: True),
+        ("鍏ㄩ儴", lambda d, f: True),
         ("12-02", lambda d, f: d.startswith("20261202")),
         ("12-03", lambda d, f: d.startswith("20261203")),
     ):
@@ -168,7 +168,7 @@ def main():
               f"{beta[1]:+.3f}*prep {beta[2]:+.3f}*back {beta[3]:+.2f}*kdraws   R2={r2:.3f}")
 
     print()
-    print("D. 卡忙与帧时：busy% 是 '我们的东西在卡上有活' 的比例，不是渲染饱和度")
+    print("D. 鍗″繖涓庡抚鏃讹細busy% 鏄?'鎴戜滑鐨勪笢瑗垮湪鍗′笂鏈夋椿' 鐨勬瘮渚嬶紝涓嶆槸娓叉煋楗卞拰搴?)
     print("=" * 96)
     pairs = [(f["ms"], f["busy"], f["idle"], f["prep"], f["back"]) for _, f in rows if f["busy"] is not None]
     if pairs:
@@ -180,7 +180,7 @@ def main():
         print(f"  corr(ms, back) = {np.corrcoef(a[:,0], a[:,4])[0,1]:+.3f}")
         # how much of ms is accounted for
         acc = np.clip(1 - a[:,2] / a[:,0], 0, 1)
-        print(f"  busy%, 由 idle/ms 反推: 中位 {np.median(acc)*100:.0f}%  (日志自报与之一致的行: "
+        print(f"  busy%, 鐢?idle/ms 鍙嶆帹: 涓綅 {np.median(acc)*100:.0f}%  (鏃ュ織鑷姤涓庝箣涓€鑷寸殑琛? "
               f"{np.mean(np.abs(acc*100 - a[:,1]) < 2)*100:.0f}%)")
 
 

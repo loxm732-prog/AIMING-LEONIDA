@@ -1,4 +1,4 @@
-"""Verify every detail.rs site against the real title image, without running it.
+﻿"""Verify every detail.rs site against the real title image, without running it.
 
 `Site.at` is an image offset (RVA). This maps each RVA to a file offset through
 the PE section table and compares the bytes. A site that matches here is a site
@@ -9,7 +9,7 @@ alone (and is a bug in the table, not in the title).
 import struct
 import sys
 
-EXE = r"D:\gta6\GTA6.Xbox.v1.0.2.1-CYBERLEEK\game_scarlett_master.exe"
+EXE = sys.argv[1] if len(sys.argv) > 1 else r"<your game>\game_scarlett_master.exe"
 
 # (name, rva, expected bytes)  -- copied from crates/darner-loader/src/detail.rs
 SITES = [

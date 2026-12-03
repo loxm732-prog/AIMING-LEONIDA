@@ -1,5 +1,6 @@
 ﻿import re, glob, os, statistics as st
-p = max(glob.glob(r"F:\leonida\work\darner\logs\darner-play-*.log"), key=os.path.getmtime)
+LOGDIR = os.environ.get("LOG_DIR") or (sys.argv[1] if len(sys.argv) > 1 else r"<your engine log folder>")
+p = max(glob.glob(os.path.join(LOGDIR, "darner-play-*.log")), key=os.path.getmtime)
 R = re.compile(r"(?P<fps>[\d.]+) fps, (?P<ms>[\d.]+) ms/frame \((?P<prep>[\d.]+) preparing: copies (?P<cop>[\d.]+) ms (?P<copmb>[\d.]+) MB, textures (?P<tex>[\d.]+) ms (?P<texmb>[\d.]+) MB; (?P<gpu>[\d.]+) on the GPU; (?P<back>[\d.]+) copying back (?P<backmb>[\d.]+) MB\).*?(?P<dr>[\d,]+) draws/frame")
 rows = []
 for line in open(p, encoding="utf-8", errors="replace"):

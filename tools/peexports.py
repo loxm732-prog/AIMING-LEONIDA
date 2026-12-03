@@ -32,8 +32,8 @@ def exports(path):
         out.append(d[p:end].decode("latin1"))
     return out
 
-for p in [r"F:\leonida\ReVIctory-main\ReVIctory-main\bin\fidelityFX-2.4.0\amd_fidelityfx_framegeneration_dx12.dll",
-          r"F:\leonida\ReVIctory-main\ReVIctory-main\bin\fidelityFX-2.4.0\amd_fidelityfx_loader_dx12.dll"]:
+for p in (sys.argv[1:] or [r"<folder>\amd_fidelityfx_framegeneration_dx12.dll",
+                       r"<folder>\amd_fidelityfx_loader_dx12.dll"]):
     try:
         names = exports(p)
         print(f"=== {p.split(chr(92))[-1]}  ({len(names)} exports)")
