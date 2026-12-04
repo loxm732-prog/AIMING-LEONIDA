@@ -9,6 +9,23 @@ generation, measured end to end.
 > You need your own copy of the game. Nothing here helps you obtain one. The project is
 > not affiliated with or endorsed by the game's developer or publisher.
 
+## Quick start — no compiling
+
+**[Download `AIMING-LEONIDA-v1.0.zip` (61.5 MB)](https://github.com/loxm732-prog/AIMING-LEONIDA/releases/download/v1.0/AIMING-LEONIDA-v1.0.zip)**
+
+Unzip it anywhere except `C:`, double-click **`PLAY.bat`**, drag your game's
+`game_scarlett_master.exe` into the window once. It translates the game's shaders
+(~5 minutes) and compiles pipelines (15–60 minutes, once only), then plays:
+**22–23 rendered / 45–46 shown** at 1280×720 → 1920×1080 with 382 m of geometry.
+
+The zip carries a prebuilt `darner.exe` (upstream `e6245bf5` + patches 01–03), the
+AMD FidelityFX DLLs, the key layout and the launcher. **It does not carry the game.**
+
+### Or build it yourself
+
+If you want to compile, or you are on NVIDIA, the patches and the full walkthrough are
+below: `INSTALL.md` by hand, `AGENTS.md` if you are an AI assistant, `docs/nvidia.md`
+for the DLSS path.
 - [What is here](#what-is-here)
 - [Built on what](#built-on-what)
 - [Measured on what](#measured-on-what)
