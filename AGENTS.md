@@ -1,4 +1,4 @@
-# AGENTS.md — set this up from scratch
+﻿# AGENTS.md 鈥?set this up from scratch
 
 You are helping someone run an **Xbox Series title natively on Windows** through the
 Darner port layer, using the patches in this repository. Work the steps in order. Each
@@ -14,7 +14,7 @@ produced a crash that takes 20 minutes to diagnose and 3 minutes to avoid.
 1. **The user must already own the game.** You are not to obtain, download, locate or
    suggest ways to obtain it. If `game_scarlett_master.exe` is not on disk, stop and say
    so.
-2. **Never write to `C:`.** Everything — clone, build, cache, data, logs — goes on the
+2. **Never write to `C:`.** Everything 鈥?clone, build, cache, data, logs 鈥?goes on the
    same drive as the game. The engine defaults to `%LOCALAPPDATA%` and must be pointed
    elsewhere with environment variables (step 4).
 3. **One instance at a time.** Two engines or two copies running at once corrupts the
@@ -23,10 +23,12 @@ produced a crash that takes 20 minutes to diagnose and 3 minutes to avoid.
 
 ---
 
-## Step 0 — read the host requirements
+## Step 0 鈥?read the host requirements
 
 `docs/requirements.md`. The short version: Windows 10/11 x64, an AVX2 CPU, a D3D12 GPU
 with SM 6.6 and mesh shaders, 32 GB RAM, Rust 1.98.1, MSVC build tools.
+
+**On an NVIDIA RTX card, stop and read docs/nvidia.md first.** It replaces steps 1 and 5-7 below: DLSS takes the upscaler's place, the AMD FidelityFX DLLs are not used, and frame generation needs RTX 40 plus hardware-accelerated GPU scheduling.
 
 **Check the GPU vendor.** The frame generation path in patch 01 needs AMD's FidelityFX
 DLLs. It was only measured on AMD RDNA 2. On NVIDIA the engine has its own DLSS path
@@ -34,7 +36,7 @@ that these patches do not touch.
 
 ---
 
-## Step 1 — clone and pin
+## Step 1 鈥?clone and pin
 
 ```bash
 git clone https://codefloe.com/TrustNo1/Darner darner
@@ -53,7 +55,7 @@ git rev-parse --short HEAD      # must print 28ef3dd
 
 ---
 
-## Step 2 — apply the three Darner patches
+## Step 2 鈥?apply the three Darner patches
 
 ```bash
 git apply --check /path/to/patches/01-fsr-without-the-loader.patch
@@ -62,7 +64,7 @@ git apply --check /path/to/patches/03-detail-rs-for-darner.patch
 ```
 
 **All three must pass `--check` before any `apply`.** If one fails, the checkout is not
-`28ef3dd` — do not force it, do not `-3`, do not hand-edit the hunks.
+`28ef3dd` 鈥?do not force it, do not `-3`, do not hand-edit the hunks.
 
 Then apply them, in order, plain `git apply`.
 
@@ -75,7 +77,7 @@ git diff --stat               # ~810 insertions, 17 deletions
 
 ---
 
-## Step 3 — build
+## Step 3 鈥?build
 
 ```bash
 export CARGO_HOME=/path/on/the/same/drive/cargo
@@ -84,13 +86,13 @@ cargo build --profile diag -p darner --target-dir /path/on/the/same/drive/build
 ```
 
 `diag` inherits `release` and is what every measurement in this repository was made
-with. Expect **3–5 minutes** and a ~20 MB binary at `<target-dir>/diag/darner.exe`.
+with. Expect **3鈥? minutes** and a ~20 MB binary at `<target-dir>/diag/darner.exe`.
 
 **Verify:** the last line says `Finished` and that path exists.
 
 ---
 
-## Step 4 — point the engine at its folders
+## Step 4 鈥?point the engine at its folders
 
 Set these before the first run. Every one of them keeps data off `C:`.
 
@@ -108,7 +110,7 @@ signatures. They are **not** in this repository.
 
 ---
 
-## Step 5 — translate the shaders (once, ~5 minutes)
+## Step 5 鈥?translate the shaders (once, ~5 minutes)
 
 ```bash
 "<target-dir>/diag/darner.exe" play "<game>/game_scarlett_master.exe" --preload
@@ -120,14 +122,14 @@ patches will not work either.
 
 ---
 
-## Step 6 — warm the pipelines (once, 15–60 minutes)
+## Step 6 鈥?warm the pipelines (once, 15鈥?0 minutes)
 
 ```bash
 "<target-dir>/diag/darner.exe" warm
 ```
 
 Long-lived worker processes compile pipelines in RAM and write the library once at the
-end. **While it runs, the cache files do not grow — only CPU climbs.** Do not interrupt
+end. **While it runs, the cache files do not grow 鈥?only CPU climbs.** Do not interrupt
 it on the grounds that "nothing is happening"; check CPU time instead:
 
 ```powershell
@@ -140,7 +142,7 @@ runtime.
 
 ---
 
-## Step 7 — play
+## Step 7 鈥?play
 
 ```
 darner.exe play "<game>/game_scarlett_master.exe" ^
@@ -159,7 +161,7 @@ darner.exe play "<game>/game_scarlett_master.exe" ^
 **`--set` is not the same as a shell `set`.** The launcher strips every `DARNER_*`
 variable it does not keep, *then* writes its own map back. A variable exported in the
 shell is deleted; a `--set` lands in that map and survives. This is the single most
-common way this setup fails silently — the switches look right and do nothing.
+common way this setup fails silently 鈥?the switches look right and do nothing.
 
 **Verify, in the log:**
 
@@ -169,8 +171,8 @@ common way this setup fails silently — the switches look right and do nothing.
 | `FidelityFX frame generation: signed SDK libraries loaded` | patch 01 worked |
 | `our swap chain is FidelityFX's frame interpolation swap chain width=1920` | frame generation owns presentation |
 | `N of N frames generated` | it is actually generating |
-| `detail: patched site=…` × 5 | patch 03 applied all five sites |
-| `x.x fps, y.y ms/frame` | target is **22–23 fps rendered, 45–46 shown** |
+| `detail: patched site=鈥 脳 5 | patch 03 applied all five sites |
+| `x.x fps, y.y ms/frame` | target is **22鈥?3 fps rendered, 45鈥?6 shown** |
 
 ---
 
@@ -180,8 +182,8 @@ common way this setup fails silently — the switches look right and do nothing.
 |---|---|---|
 | `Error: 4K PC upscaling requires Series X mode` | upstream gate, not our patch | patch 02 missing, or applied to the wrong commit |
 | Starts, then exits at the boot screens with `0x80000003 at +0x2219650` | the title lost its upscaler | patch 01 not applied, or a loader DLL is still being loaded |
-| `FidelityFX frame generation was asked for … but the run has no PC FSR upscaler` | `--fg-type fsr` without `--dlss off` handling, or patch 02 missing | re-check step 2 |
-| Device removed, `0x887A0005` / `0x887A0001`, 3–5 min in | two submissions joined | on ReVIctory: `JOIN_PARTS` still set (patch 04). On Darner: report it |
+| `FidelityFX frame generation was asked for 鈥?but the run has no PC FSR upscaler` | `--fg-type fsr` without `--dlss off` handling, or patch 02 missing | re-check step 2 |
+| Device removed, `0x887A0005` / `0x887A0001`, 3鈥? min in | two submissions joined | on ReVIctory: `JOIN_PARTS` still set (patch 04). On Darner: report it |
 | One frame of 700 ms, then normal | software page table | `-NoSoftPages` (ReVIctory only) |
 | Switches have no effect | exported instead of `--set` | see step 7 |
 | `pipe=1138 making` forever, draws dropped | pipelines were never warmed | step 6 |
@@ -192,9 +194,9 @@ common way this setup fails silently — the switches look right and do nothing.
 
 ## What to expect, and what not to
 
-On the reference machine (`docs/requirements.md`): **22–23 rendered, 45–46 shown** at
-1280×720 → 1920×1080 with 382 m detail. In the city, `draws` doubles and the rendered
-rate drops to 14–16; that is the geometry, not a bug.
+On the reference machine (`docs/requirements.md`): **22鈥?3 rendered, 45鈥?6 shown** at
+1280脳720 鈫?1920脳1080 with 382 m detail. In the city, `draws` doubles and the rendered
+rate drops to 14鈥?6; that is the geometry, not a bug.
 
 Do not promise the user more than that. Do not tune `VICTORY_LOD_SCALE` upward to buy
-picture — it is the one switch that costs frames directly.
+picture 鈥?it is the one switch that costs frames directly.

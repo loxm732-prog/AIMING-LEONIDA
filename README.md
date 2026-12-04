@@ -1,4 +1,4 @@
-# AIMING-LEONIDA
+﻿# AIMING-LEONIDA
 
 Tuning work for running an **Xbox Series title natively on Windows** through the
 [Darner](https://codefloe.com/TrustNo1/Darner) port layer, on a **10 GB RDNA 2 card**.
@@ -14,6 +14,7 @@ generation, measured end to end.
 - [Measured on what](#measured-on-what)
 - [What each profile gives](#what-each-profile-gives)
 - [Deploying it](#deploying-it)
+- [On NVIDIA, with DLSS](docs/nvidia.md)
 - [Findings](#findings)
 - [Patches](#patches)
 - [Credits and licence](#credits-and-licence)
@@ -33,8 +34,7 @@ AGENTS.md     the same deployment steps written for an AI coding assistant
 INSTALL.md    the same steps written for a person
 ```
 
-**No binaries.** The engine, the FidelityFX DLLs and the warmed caches are not here —
-the caches are 1.7 GB and, more importantly, are derived from the game. Build them
+**No binaries.** The engine, the FidelityFX DLLs and the warmed caches are not here 鈥?the caches are 1.7 GB and, more importantly, are derived from the game. Build them
 yourself with the steps below.
 
 ---
@@ -46,11 +46,11 @@ need the patches rebased; the findings may or may not still hold.
 
 | Component | Revision | Licence |
 |---|---|---|
-| **Darner** (engine the patches are for) | `28ef3dd` — TrustNo1's fork of the VIctory line | GPL-3.0-or-later |
+| **Darner** (engine the patches are for) | `28ef3dd` 鈥?TrustNo1's fork of the VIctory line | GPL-3.0-or-later |
 | **ReVIctory** (second engine, studied and patched) | `631b2ed` + PR #11 + PR #19 merged | GPL-3.0-or-later |
 | **AMD FidelityFX SDK** | 2.4.0 (`amd_fidelityfx_upscaler_dx12.dll`, `amd_fidelityfx_framegeneration_dx12.dll`) | MIT |
 | **Rust** | `1.98.1`, pinned by Darner's `rust-toolchain.toml` | MIT/Apache-2.0 |
-| **MSVC build tools** | Desktop development with C++ (for the linker) | — |
+| **MSVC build tools** | Desktop development with C++ (for the linker) | 鈥?|
 
 Both engines are forks of [VIctory](https://github.com/Marvisak/VIctory) and carry its
 history. The patches in `patches/` are derivative works of them and are therefore
@@ -83,23 +83,23 @@ All figures are medians from the engine's own frame-time line, `-Log`, one run e
 unless noted. `rendered` is what the game computes; `shown` is what reaches the screen
 after frame generation.
 
-| Engine | Profile | Rendered → shown | Detail (LOD) | Rendered fps | **Shown fps** | Submit prep | Device removals |
+| Engine | Profile | Rendered 鈫?shown | Detail (LOD) | Rendered fps | **Shown fps** | Submit prep | Device removals |
 |---|---|---|---|---|---|---|---|
-| **Darner** | Series S | 1280×720 → 1920×1080 | 382 m | **22.9** | **45.8** | 26 ms | none in 15 min |
-| ReVIctory | Series S | 1280×720 → 1920×1080 | 382 m | 14–16 | 28–32 | 27–40 ms | none in 15 min |
-| ReVIctory | Series S | 1280×720 → 1920×1080 | 857 m | 13.6–19.4 | — (no FG) | 23–32 ms | every 3–5 min ✗ |
-| ReVIctory | Series X | 2560×1440 → 3840×2160 | 857 m | 11.6–16.9 | 23–34 | 14–18 ms | not long-tested |
-| ReVIctory 0.1.0 | Series S | 1920×1080 → 3840×2160 | 288 m | 15.5 | 31 | 33 ms | none over many runs |
+| **Darner** | Series S | 1280脳720 鈫?1920脳1080 | 382 m | **22.9** | **45.8** | 26 ms | none in 15 min |
+| ReVIctory | Series S | 1280脳720 鈫?1920脳1080 | 382 m | 14鈥?6 | 28鈥?2 | 27鈥?0 ms | none in 15 min |
+| ReVIctory | Series S | 1280脳720 鈫?1920脳1080 | 857 m | 13.6鈥?9.4 | 鈥?(no FG) | 23鈥?2 ms | every 3鈥? min 鉁?|
+| ReVIctory | Series X | 2560脳1440 鈫?3840脳2160 | 857 m | 11.6鈥?6.9 | 23鈥?4 | 14鈥?8 ms | not long-tested |
+| ReVIctory 0.1.0 | Series S | 1920脳1080 鈫?3840脳2160 | 288 m | 15.5 | 31 | 33 ms | none over many runs |
 
 Notes that matter more than the table:
 
 - **`prep` is not the wall.** A regression over 792 frames puts its transfer coefficient
-  at **0.29** — three quarters of the submit thread's work hides behind the card. The
+  at **0.29** 鈥?three quarters of the submit thread's work hides behind the card. The
   term that reaches the frame is `copying back` at **0.94**. See `findings/`.
 - **Draw count sets the ceiling.** Every 1000 draws costs 2.76 ms. The city runs
-  8 000–13 900 draws against 2 500 in the open; that is the whole of the variance.
+  8 000鈥?3 900 draws against 2 500 in the open; that is the whole of the variance.
 - **RDNA 2 needs `-NoSoftPages` and no `VICTORY_JOIN_PARTS`.** Without both, the run ends
-  in a device removal 3–5 minutes in (see findings 2 and 3).
+  in a device removal 3鈥? minutes in (see findings 2 and 3).
 - Frame generation adds about one frame of latency. At 22.9 rendered fps that is ~87 ms
   end to end; turn it off if you want the smaller number instead of the larger one.
 
@@ -115,14 +115,14 @@ Two routes, same result. Pick one:
 
 Either way you supply:
 
-1. **Your own copy of the game** — the folder holding `game_scarlett_master.exe`.
+1. **Your own copy of the game** 鈥?the folder holding `game_scarlett_master.exe`.
    Nothing in this repository obtains one for you.
 2. **A Rust toolchain** matching `rust-toolchain.toml` (1.98.1) and the MSVC linker.
-3. **The AMD FidelityFX SDK 2.4.0 DLLs** — from AMD's own SDK, or from the folder the
+3. **The AMD FidelityFX SDK 2.4.0 DLLs** 鈥?from AMD's own SDK, or from the folder the
    VIctory line ships. `docs/requirements.md` lists the two files that matter.
 
 Rough time budget on the machine above: **clone 1 min, build 4 min, shader translate
-5 min, pipeline warm 15–60 min, first play 3 min.** The warm step is the long one and
+5 min, pipeline warm 15鈥?0 min, first play 3 min.** The warm step is the long one and
 only happens once.
 
 ---
@@ -131,7 +131,7 @@ only happens once.
 
 Five, each with its evidence in `findings/`:
 
-1. **FSR frame generation does not need AMD's loader** — and loading it beside the
+1. **FSR frame generation does not need AMD's loader** 鈥?and loading it beside the
    title is what takes the title's own upscaler away. Both DLLs export the same five
    symbols; the loader is redundant. [`findings/fsr-without-the-loader.md`](findings/fsr-without-the-loader.md)
 2. **`VICTORY_JOIN_PARTS=8` removes the GPU device on RDNA 2**, and the launcher kept
@@ -139,7 +139,7 @@ Five, each with its evidence in `findings/`:
 3. **The software page table copies a page in 4.6 ms under load** and stops
    DirectStorage entirely; `-NoSoftPages` removes the 718 ms stall.
    [`findings/soft-pages-stall.md`](findings/soft-pages-stall.md)
-4. **Keeping the HUD out of interpolation costs 10–17 ms a frame** — and that cost
+4. **Keeping the HUD out of interpolation costs 10鈥?7 ms a frame** 鈥?and that cost
    belongs to the device-removal fix, not to the HUD-less copy.
    [`findings/hudless-cost.md`](findings/hudless-cost.md)
 5. **Only one CPU term reaches the frame** (prep 0.29, copying back 0.94), from a
@@ -167,11 +167,11 @@ Each patch carries only the hunks it needs; apply them in order.
 
 ## Credits and licence
 
-- **TrustNo1 / Darner** — the engine. Its `mousehook.rs` (native 1:1 camera), its
-  `detail` switches and its device-removal work are the foundation of patches 01–03.
-- **ReTerryDavis / ReVIctory** — v0.2.0, and **PR #11** (SAVillena) and **PR #19**
+- **TrustNo1 / Darner** 鈥?the engine. Its `mousehook.rs` (native 1:1 camera), its
+  `detail` switches and its device-removal work are the foundation of patches 01鈥?3.
+- **ReTerryDavis / ReVIctory** 鈥?v0.2.0, and **PR #11** (SAVillena) and **PR #19**
   (YamoriCou), whose findings 2 and 4 build directly on their work.
-- **Marvisak / VIctory** and the forks in ReVIctory's credits — the loader, the D3D12
+- **Marvisak / VIctory** and the forks in ReVIctory's credits 鈥?the loader, the D3D12
   back end, the shader recompiler, and the `detail.rs` site table that patch 03 ports.
 - The frame-time analysis, the PE export check, the site verification and the pixel
   measurements in `findings/` were made here.
